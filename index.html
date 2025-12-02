@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocabulario en Contexto - Nivel B2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc; /* Slate 50 */
+        }
+
+        /* Utility for smooth fading */
+        .fade-in {
+            animation: fadeIn 0.4s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Card Hover Effects */
+        .word-card {
+            transition: all 0.3s ease;
+        }
+        .word-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 shadow-sm z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-xl font-bold text-indigo-700 tracking-tight">Vocabulario B2 <span class="text-slate-400 font-light">| ELE</span></h1>
+            <button id="home-btn" class="text-sm font-medium text-slate-500 hover:text-indigo-600 transition-colors hidden">
+                ← Volver al Inicio
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 overflow-y-auto p-4 md:p-8 relative max-w-4xl mx-auto w-full">
+        
+        <!-- PANTALLA 1: MENÚ -->
+        <div id="screen-menu" class="fade-in">
+            <div class="text-center mb-10">
+                <h2 class="text-3xl md:text-4xl font-bold text-slate-900 mb-3">Elige tu tema de estudio</h2>
+                <p class="text-slate-500 text-lg">Selecciona un contexto para aprender vocabulario específico.</p>
+            </div>
+
+            <div id="topic-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Topics will be injected here via JS -->
+            </div>
+        </div>
+
+        <!-- PANTALLA 2: MODO ESTUDIO -->
+        <div id="screen-study" class="hidden fade-in pb-20">
+            <div class="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <span id="study-subtitle" class="uppercase tracking-wider text-xs font-bold text-slate-400">Modo Estudio</span>
+                    <h2 id="study-title" class="text-3xl font-bold text-slate-900"></h2>
+                </div>
+                <div class="bg-blue-50 text-blue-800 px-4 py-2 rounded-lg text-sm border border-blue-100">
+                    💡 Pasa el ratón o haz clic en las tarjetas para ver el detalle.
+                </div>
+            </div>
+
+            <div id="words-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-12">
+                <!-- Word cards injected here -->
+            </div>
+
+            <div class="fixed bottom-0 left-0 w-full bg-white border-t border-slate-200 p-4 shadow-lg md:static md:bg-transparent md:border-0 md:shadow-none md:p-0 flex justify-center">
+                <button id="start-quiz-btn" class="w-full md:w-auto px-8 py-3 rounded-xl font-bold text-white shadow-lg transition-transform active:scale-95 text-lg flex items-center justify-center gap-2">
+                    <span>Practicar este tema</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clip-rule="evenodd" /></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- PANTALLA 3: QUIZ -->
+        <div id="screen-quiz" class="hidden fade-in max-w-2xl mx-auto">
+            <div class="mb-8 text-center">
+                <span class="uppercase tracking-wider text-xs font-bold text-slate-400">Mini-Quiz Rápido</span>
+                <h2 id="quiz-title" class="text-2xl font-bold text-slate-900 mt-1">Demuestra lo que sabes</h2>
+            </div>
+
+            <div id="quiz-container" class="space-y-8">
+                <!-- Questions injected here -->
+            </div>
+
+            <div id="quiz-results" class="hidden mt-8 p-6 bg-indigo-50 rounded-xl border border-indigo-100 text-center">
+                <h3 class="text-xl font-bold text-indigo-900 mb-2">¡Completado!</h3>
+                <p id="final-score" class="text-indigo-700 mb-4"></p>
+                <button onclick="renderMenu()" class="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">Elegir otro tema</button>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        // --- DATA STORE ---
+        const temas = {
+            medioambiente: {
+                id: 'medioambiente',
+                titulo: "Medioambiente y Sostenibilidad",
+                icon: "🌍",
+                colorClass: "bg-emerald-50 hover:bg-emerald-100 border-emerald-200",
+                textClass: "text-emerald-800",
+                btnClass: "bg-emerald-600 hover:bg-emerald-700",
+                palabras: [
+                    { 
+                        term: "Biodiversidad", 
+                        def: "Variedad de especies animales y vegetales en su medio ambiente.", 
+                        ex: "La pérdida de <strong>biodiversidad</strong> amenaza el equilibrio de los ecosistemas." 
+                    },
+                    { 
+                        term: "Cambio climático", 
+                        def: "Alteración del clima debido a la actividad humana.", 
+                        ex: "El <strong>cambio climático</strong> está provocando sequías más severas." 
+                    },
+                    { 
+                        term: "Energías renovables", 
+                        def: "Fuentes de energía inagotables, como la solar o la eólica.", 
+                        ex: "Debemos invertir más en <strong>energías renovables</strong> para reducir la contaminación." 
+                    },
+                    { 
+                        term: "Vertedero", 
+                        def: "Lugar donde se tiran basuras y residuos.", 
+                        ex: "El ayuntamiento quiere cerrar el <strong>vertedero</strong> ilegal de las afueras." 
+                    },
+                    { 
+                        term: "Reciclar", 
+                        def: "Someter materiales usados a un proceso para volver a utilizarlos.", 
+                        ex: "Es fundamental <strong>reciclar</strong> el plástico y el vidrio en casa." 
+                    }
+                ],
+                quiz: [
+                    { 
+                        q: "Debido al ______, las temperaturas globales están aumentando rápidamente.", 
+                        options: ["vertedero", "cambio climático", "reciclaje"], 
+                        correct: "cambio climático" 
+                    },
+                    { 
+                        q: "La selva amazónica alberga una inmensa ______ que debemos proteger.", 
+                        options: ["biodiversidad", "plantilla", "contraseña"], 
+                        correct: "biodiversidad" 
+                    },
+                    { 
+                        q: "Para reducir residuos, es mejor reparar los objetos antes que llevarlos al ______.", 
+                        options: ["itinerario", "vertedero", "hospedaje"], 
+                        correct: "vertedero" 
+                    }
+                ]
+            },
+            turismo: {
+                id: 'turismo',
+                titulo: "Turismo y Viajes",
+                icon: "✈️",
+                colorClass: "bg-sky-50 hover:bg-sky-100 border-sky-200",
+                textClass: "text-sky-800",
+                btnClass: "bg-sky-600 hover:bg-sky-700",
+                palabras: [
+                    { 
+                        term: "Hospedaje", 
+                        def: "Alojamiento temporal para viajeros.", 
+                        ex: "Buscamos un <strong>hospedaje</strong> económico cerca del centro de la ciudad." 
+                    },
+                    { 
+                        term: "Itinerario", 
+                        def: "Plan o ruta de un viaje.", 
+                        ex: "Nuestro <strong>itinerario</strong> incluye visitas a tres museos y un parque natural." 
+                    },
+                    { 
+                        term: "Retraso", 
+                        def: "Acción de llegar tarde o tardanza en algo.", 
+                        ex: "El vuelo sufrió un <strong>retraso</strong> de dos horas por la tormenta." 
+                    },
+                    { 
+                        term: "Facturar equipaje", 
+                        def: "Registrar y entregar las maletas en el aeropuerto.", 
+                        ex: "Tenemos que llegar pronto para <strong>facturar el equipaje</strong> sin prisas." 
+                    },
+                    { 
+                        term: "Turismo masivo", 
+                        def: "Afluencia excesiva de turistas a un lugar.", 
+                        ex: "El <strong>turismo masivo</strong> está afectando a la calidad de vida de los vecinos." 
+                    }
+                ],
+                quiz: [
+                    { 
+                        q: "Antes de subir al avión, necesitas ______ si tu maleta es muy grande.", 
+                        options: ["facturar equipaje", "viralizar", "reciclar"], 
+                        correct: "facturar equipaje" 
+                    },
+                    { 
+                        q: "No pudimos seguir el ______ porque perdimos el tren de la mañana.", 
+                        options: ["sueldo", "itinerario", "retraso"], 
+                        correct: "itinerario" 
+                    },
+                    { 
+                        q: "Venecia es un ejemplo claro de los problemas del ______.", 
+                        options: ["teletrabajo", "turismo masivo", "biodiversidad"], 
+                        correct: "turismo masivo" 
+                    }
+                ]
+            },
+            laboral: {
+                id: 'laboral',
+                titulo: "Mundo Laboral",
+                icon: "💼",
+                colorClass: "bg-amber-50 hover:bg-amber-100 border-amber-200",
+                textClass: "text-amber-800",
+                btnClass: "bg-amber-600 hover:bg-amber-700",
+                palabras: [
+                    { 
+                        term: "Plantilla", 
+                        def: "Conjunto de empleados de una empresa.", 
+                        ex: "La empresa va a ampliar la <strong>plantilla</strong> contratando a diez ingenieros más." 
+                    },
+                    { 
+                        term: "Sueldo", 
+                        def: "Dinero que se recibe regularmente por un trabajo.", 
+                        ex: "Está buscando un trabajo con un <strong>sueldo</strong> más competitivo." 
+                    },
+                    { 
+                        term: "Teletrabajo", 
+                        def: "Trabajo realizado a distancia, generalmente desde casa.", 
+                        ex: "El <strong>teletrabajo</strong> permite conciliar mejor la vida laboral y familiar." 
+                    },
+                    { 
+                        term: "Entrevista", 
+                        def: "Reunión para evaluar a un candidato a un puesto.", 
+                        ex: "Me puse muy nervioso durante la <strong>entrevista</strong> de trabajo." 
+                    },
+                    { 
+                        term: "Currículum", 
+                        def: "Documento con los datos personales, formación y experiencia.", 
+                        ex: "Debes actualizar tu <strong>currículum</strong> antes de enviarlo a la oferta." 
+                    }
+                ],
+                quiz: [
+                    { 
+                        q: "Desde la pandemia, mucha gente prefiere el ______ para no ir a la oficina.", 
+                        options: ["teletrabajo", "hospedaje", "itinerario"], 
+                        correct: "teletrabajo" 
+                    },
+                    { 
+                        q: "Envíame tu ______ en formato PDF para revisarlo.", 
+                        options: ["plantilla", "currículum", "sueldo"], 
+                        correct: "currículum" 
+                    },
+                    { 
+                        q: "Los sindicatos están negociando una subida de ______ para toda la plantilla.", 
+                        options: ["sueldo", "retraso", "dispositivo"], 
+                        correct: "sueldo" 
+                    }
+                ]
+            },
+            tecnologia: {
+                id: 'tecnologia',
+                titulo: "Tecnología y Redes",
+                icon: "📱",
+                colorClass: "bg-indigo-50 hover:bg-indigo-100 border-indigo-200",
+                textClass: "text-indigo-800",
+                btnClass: "bg-indigo-600 hover:bg-indigo-700",
+                palabras: [
+                    { 
+                        term: "Ciberacoso", 
+                        def: "Acoso a una persona a través de internet.", 
+                        ex: "Las escuelas deben educar para prevenir el <strong>ciberacoso</strong> en redes sociales." 
+                    },
+                    { 
+                        term: "Viralizar", 
+                        def: "Hacer que un contenido se difunda muy rápido en internet.", 
+                        ex: "El vídeo se va a <strong>viralizar</strong> en cuestión de horas." 
+                    },
+                    { 
+                        term: "Dispositivo", 
+                        def: "Aparato o mecanismo tecnológico (móvil, tablet, etc.).", 
+                        ex: "Recuerda apagar cualquier <strong>dispositivo</strong> electrónico antes de entrar al examen." 
+                    },
+                    { 
+                        term: "Contraseña", 
+                        def: "Código secreto para acceder a un sistema.", 
+                        ex: "No compartas tu <strong>contraseña</strong> bancaria con nadie." 
+                    },
+                    { 
+                        term: "Actualización", 
+                        def: "Puesta al día de un software o aplicación.", 
+                        ex: "La nueva <strong>actualización</strong> del sistema mejora la velocidad." 
+                    }
+                ],
+                quiz: [
+                    { 
+                        q: "Es importante tener una ______ segura con números y letras.", 
+                        options: ["contraseña", "entrevista", "biodiversidad"], 
+                        correct: "contraseña" 
+                    },
+                    { 
+                        q: "Ese meme se ______ tan rápido que todo el mundo lo conoce.", 
+                        options: ["viralizó", "recicló", "facturó"], 
+                        correct: "viralizó" 
+                    },
+                    { 
+                        q: "El ______ es un problema grave que afecta a muchos adolescentes en línea.", 
+                        options: ["ciberacoso", "teletrabajo", "turismo masivo"], 
+                        correct: "ciberacoso" 
+                    }
+                ]
+            }
+        };
+
+        // --- STATE MANAGEMENT ---
+        let currentTopicId = null;
+        let score = 0;
+
+        // --- DOM ELEMENTS ---
+        const screenMenu = document.getElementById('screen-menu');
+        const screenStudy = document.getElementById('screen-study');
+        const screenQuiz = document.getElementById('screen-quiz');
+        
+        const topicGrid = document.getElementById('topic-grid');
+        const studyTitle = document.getElementById('study-title');
+        const wordsGrid = document.getElementById('words-grid');
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        
+        const quizTitle = document.getElementById('quiz-title');
+        const quizContainer = document.getElementById('quiz-container');
+        const quizResults = document.getElementById('quiz-results');
+        const finalScore = document.getElementById('final-score');
+        const homeBtn = document.getElementById('home-btn');
+
+        // --- NAVIGATION FUNCTIONS ---
+        function showScreen(screenId) {
+            // Hide all
+            screenMenu.classList.add('hidden');
+            screenStudy.classList.add('hidden');
+            screenQuiz.classList.add('hidden');
+            
+            // Reset button visibility
+            if(screenId === 'screen-menu') {
+                homeBtn.classList.add('hidden');
+            } else {
+                homeBtn.classList.remove('hidden');
+            }
+
+            // Show target
+            document.getElementById(screenId).classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+
+        function goHome() {
+            showScreen('screen-menu');
+        }
+
+        // --- RENDER LOGIC ---
+
+        // 1. Render Menu
+        function renderMenu() {
+            topicGrid.innerHTML = '';
+            Object.values(temas).forEach(tema => {
+                const card = document.createElement('div');
+                card.className = `${tema.colorClass} border p-6 rounded-2xl cursor-pointer transition-transform transform hover:-translate-y-1 hover:shadow-md flex flex-col items-center text-center justify-center h-48 md:h-56 group`;
+                card.onclick = () => loadTopic(tema.id);
+
+                card.innerHTML = `
+                    <div class="text-4xl md:text-5xl mb-4 group-hover:scale-110 transition-transform duration-300">${tema.icon}</div>
+                    <h3 class="text-lg md:text-xl font-bold ${tema.textClass}">${tema.titulo}</h3>
+                    <p class="text-sm mt-2 opacity-75 font-medium">5 Palabras | 3 Preguntas</p>
+                `;
+                topicGrid.appendChild(card);
+            });
+            showScreen('screen-menu');
+        }
+
+        // 2. Load Topic & Render Study Mode
+        function loadTopic(id) {
+            currentTopicId = id;
+            const tema = temas[id];
+            
+            studyTitle.textContent = `${tema.icon} ${tema.titulo}`;
+            
+            // Configure start quiz button style based on topic
+            startQuizBtn.className = `w-full md:w-auto px-8 py-3 rounded-xl font-bold text-white shadow-lg transition-transform active:scale-95 text-lg flex items-center justify-center gap-2 ${tema.btnClass}`;
+            startQuizBtn.onclick = startQuiz;
+
+            wordsGrid.innerHTML = '';
+            
+            tema.palabras.forEach((palabra, index) => {
+                const card = document.createElement('div');
+                card.className = "word-card bg-white rounded-xl border border-slate-200 p-6 relative overflow-hidden group cursor-pointer";
+                
+                // HTML for the card
+                card.innerHTML = `
+                    <div class="relative z-10 transition-all duration-300">
+                        <h3 class="text-2xl font-bold text-slate-800 mb-2 group-hover:text-indigo-600">${palabra.term}</h3>
+                        
+                        <div class="opacity-0 max-h-0 group-hover:opacity-100 group-hover:max-h-60 transition-all duration-500 overflow-hidden">
+                            <p class="text-slate-600 italic mb-3 border-l-2 border-indigo-400 pl-3">
+                                "${palabra.def}"
+                            </p>
+                            <div class="bg-slate-50 p-3 rounded-lg text-sm text-slate-700">
+                                <strong class="text-xs uppercase text-slate-400 block mb-1">Contexto:</strong>
+                                ${palabra.ex}
+                            </div>
+                        </div>
+                        
+                        <!-- Hint text for mobile/initial view -->
+                        <div class="mt-2 text-xs text-slate-400 group-hover:hidden flex items-center gap-1">
+                            <span class="bg-slate-100 px-2 py-1 rounded">Ver definición</span>
+                        </div>
+                    </div>
+                `;
+
+                // Add simple click toggle class for mobile where hover is tricky
+                card.addEventListener('click', () => {
+                   // This essentially forces the hover styles on mobile if we were using JS classes,
+                   // but Tailwind 'group-hover' works on mobile touch start usually.
+                   // However, let's add a visual feedback.
+                   card.classList.toggle('ring-2');
+                   card.classList.toggle('ring-indigo-200');
+                });
+
+                wordsGrid.appendChild(card);
+            });
+
+            showScreen('screen-study');
+        }
+
+        // 3. Quiz Mode
+        function startQuiz() {
+            const tema = temas[currentTopicId];
+            score = 0;
+            quizResults.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+            quizContainer.innerHTML = '';
+
+            // Render Questions
+            tema.quiz.forEach((item, index) => {
+                const questionCard = document.createElement('div');
+                questionCard.className = "bg-white p-6 rounded-xl border border-slate-200 shadow-sm";
+                
+                const questionText = document.createElement('p');
+                questionText.className = "text-lg font-medium text-slate-800 mb-4";
+                questionText.textContent = `${index + 1}. ${item.q}`;
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = "grid grid-cols-1 sm:grid-cols-3 gap-3";
+
+                let answered = false;
+
+                item.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.textContent = opt;
+                    btn.className = "px-4 py-3 rounded-lg border border-slate-300 text-slate-600 hover:bg-slate-50 transition-colors text-sm font-semibold";
+                    
+                    btn.onclick = () => {
+                        if (answered) return;
+                        answered = true;
+
+                        if (opt === item.correct) {
+                            btn.className = "px-4 py-3 rounded-lg bg-green-100 border-green-300 text-green-800 font-bold";
+                            btn.textContent += " ✅";
+                            score++;
+                        } else {
+                            btn.className = "px-4 py-3 rounded-lg bg-red-100 border-red-300 text-red-800";
+                            btn.textContent += " ❌";
+                            
+                            // Highlight correct one
+                            Array.from(optionsContainer.children).forEach(child => {
+                                if (child.textContent === item.correct) {
+                                    child.className = "px-4 py-3 rounded-lg bg-green-50 border-green-200 text-green-700";
+                                    child.textContent += " (Correcta)";
+                                }
+                            });
+                        }
+                        checkCompletion(tema.quiz.length);
+                    };
+                    optionsContainer.appendChild(btn);
+                });
+
+                questionCard.appendChild(questionText);
+                questionCard.appendChild(optionsContainer);
+                quizContainer.appendChild(questionCard);
+            });
+
+            showScreen('screen-quiz');
+        }
+
+        function checkCompletion(total) {
+            // Count disabled buttons to see if all questions answered
+            // A simple way is to check if we have 'answered' count matching total
+            const disabledBtns = document.querySelectorAll('#quiz-container button[class*="bg-green"], #quiz-container button[class*="bg-red"]');
+            // Since we highlight the correct one too even if wrong, logic needs to be robust. 
+            // Instead, let's just count how many questions have a "answered" state.
+            // Simplified: Wait for 3 clicks.
+            
+            // Let's create a counter
+            if (!this.clicks) this.clicks = 0;
+            this.clicks++;
+            
+            // Actually, better to check visually
+            const answeredQuestions = document.querySelectorAll('#quiz-container .bg-green-100, #quiz-container .bg-red-100').length;
+            
+            if (answeredQuestions === total) {
+                setTimeout(() => {
+                    quizContainer.classList.add('hidden');
+                    quizResults.classList.remove('hidden');
+                    finalScore.textContent = `Has acertado ${score} de ${total} preguntas.`;
+                    this.clicks = 0; // reset
+                }, 1000);
+            }
+        }
+
+        // Initialize
+        document.getElementById('home-btn').addEventListener('click', goHome);
+        renderMenu();
+
+    </script>
+</body>
+</html>
